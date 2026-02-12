@@ -47,7 +47,6 @@ int main() {
     int server_fd;
     server_fd = setup_server(8080);
 
-    
     struct sockaddr_in address;
     int addrlen = sizeof(address);
     while(1) {
@@ -98,6 +97,4 @@ int main() {
         close(new_socket);
     }
     return 0;
-
 }
-
