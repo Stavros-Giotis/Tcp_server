@@ -47,29 +47,47 @@ int main() {
     int server_fd;
     server_fd = setup_server(8080);
 
-    FILE * index = fopen("../index.html","r");
-    if(index == NULL) {
-        perror("allocation failed");
-        exit(EXIT_FAILURE);
-    }
-        
-    char file_data[2048];
-    int bytes_read =fread(file_data,sizeof(char),2048, index);
-
+    
     struct sockaddr_in address;
     int addrlen = sizeof(address);
     while(1) {
         printf("\nWaiting for a connection...\n");
-        int new_socket = accept(server_fd, (struct sockaddr *)&address, &addrlen);
-                
+        
+        int new_socket = accept(server_fd, (struct sockaddr *)&address, &addrlen); 
         //Read the data from the socket
         char buffer[1024] = {0};
         read(new_socket, buffer, 1024);
+        
         if(strncmp(buffer,"GET / ", 6) == 0){
-            char *header = "HTTP/1.1 200 OK\n\n";
+            
+            FILE * index = fopen("../index.html","r");
+            if(index == NULL) {
+                perror("allocation failed");
+                exit(EXIT_FAILURE);
+            }
+                
+            char file_data[2048];
+            int bytes_read =fread(file_data,sizeof(char),2048, index);
+
+            char *header = "HTTP/1.1 200 OK\nContent-Type: text/html\n\n";
             write(new_socket, header, strlen(header));
             write(new_socket, file_data, bytes_read);
-        } else {
+            fclose(index);
+        }else if(strncmp(buffer,"GET /image.png",14) == 0) {
+            FILE * index = fopen("../image.png","r");
+            if(index == NULL) {
+                perror("allocation failed");
+                exit(EXIT_FAILURE);
+            }
+                
+            char file_data[1024 * 100 + 1024 * 27];
+            int bytes_read =fread(file_data,sizeof(char),sizeof(file_data), index);
+
+            char *header = "HTTP/1.1 200 OK\nContent-Type: image/png\n\n";
+            write(new_socket, header, strlen(header));
+            write(new_socket, file_data, bytes_read);
+            fclose(index);
+        }else {
             char *error = "HTTP/1.1 404 Not Found\n\nPage not found!";
             write(new_socket, error, strlen(error));
         }
