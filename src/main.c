@@ -65,26 +65,43 @@ int main() {
                 exit(EXIT_FAILURE);
             }
                 
-            char file_data[2048];
-            int bytes_read =fread(file_data,sizeof(char),2048, index);
+            fseek(index, 0, SEEK_END);
+            long length = ftell(index);
+            rewind(index);
 
-            char *header = "HTTP/1.1 200 OK\nContent-Type: text/html\n\n";
-            write(new_socket, header, strlen(header));
-            write(new_socket, file_data, bytes_read);
+            char *file_data = malloc(length * sizeof(char));
+            if (file_data) { 
+                fread(file_data, 1, length, index);
+
+                char *header = "HTTP/1.1 200 OK\nContent-Type: text/html\n\n";
+                write(new_socket, header, strlen(header));
+                write(new_socket, file_data, length);
+
+                free(file_data); 
+            }
             fclose(index);
         }else if(strncmp(buffer,"GET /image.png",14) == 0) {
-            FILE * index = fopen("../image.png","r");
+            FILE * index = fopen("../image.png","rb");
             if(index == NULL) {
                 perror("allocation failed");
                 exit(EXIT_FAILURE);
             }
                 
-            char file_data[1024 * 100 + 1024 * 27];
-            int bytes_read =fread(file_data,sizeof(char),sizeof(file_data), index);
+            fseek(index, 0, SEEK_END);
+            long length = ftell(index);
+            rewind(index);
 
-            char *header = "HTTP/1.1 200 OK\nContent-Type: image/png\n\n";
-            write(new_socket, header, strlen(header));
-            write(new_socket, file_data, bytes_read);
+            char *file_data = malloc(length * sizeof(char));
+
+            if (file_data) {
+                fread(file_data, 1, length, index);
+
+                char *header = "HTTP/1.1 200 OK\nContent-Type: image/png\n\n";
+                write(new_socket, header, strlen(header));
+                write(new_socket, file_data, length);
+
+                free(file_data);
+            }
             fclose(index);
         }else {
             char *error = "HTTP/1.1 404 Not Found\n\nPage not found!";
