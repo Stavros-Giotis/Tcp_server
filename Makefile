@@ -1,11 +1,11 @@
 CC = gcc
-
+FLAGS = -Wall -Wextra
 TARGET = server
 
 SRC= src/main.c
 
 all:
-	$(CC) $(SRC) -o$(TARGET)
+	$(CC) $(SRC) $(FLAGS) -o$(TARGET)
 
 clean:
 	rm -f $(TARGET)
