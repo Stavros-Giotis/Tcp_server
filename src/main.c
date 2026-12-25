@@ -11,7 +11,7 @@ int setup_server(int port) {
     int server_fd;
     struct sockaddr_in address;
     
-    //Create the Socket File Descriptor and check if it returns 0(=failure)
+    //Create the Socket File Descriptor and check if it returns -1(=failure)
     if((server_fd = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
         perror("socket failed");
         exit(EXIT_FAILURE);
@@ -78,7 +78,7 @@ int main() {
             FILE * index = fopen("index.html","r");
             if(index == NULL) {
                 perror("allocation failed");
-                char *error = "HTTP/1.1 505 Internal Server Error\n\nPage not found Internal Server Error!";
+                char *error = "HTTP/1.1 500 Internal Server Error\r\nPage not found Internal Server Error!";
                 write(new_socket, error, strlen(error));
                 close(new_socket);
                 continue;
@@ -99,11 +99,11 @@ int main() {
                 free(file_data); 
             }
             fclose(index);
-        }else if(strncmp(buffer,"GET /image.png",14) == 0 || strncmp(buffer,"GET /image",11) == 0) {
+        }else if(strncmp(buffer,"GET /image.png ",15) == 0 || strncmp(buffer,"GET /image ",11) == 0) {
             FILE * index = fopen("image.png","rb");
             if(index == NULL) {
-                perror("allocation failed");
-                char *error = "HTTP/1.1 505 Internal Server Error\n\nPage not found Internal Server Error!";
+                perror("fetching the image failed");
+                char *error = "HTTP/1.1 500 Internal Server Error\r\nPage not found Internal Server Error!";
                 write(new_socket, error, strlen(error));
                 close(new_socket);
                 continue;

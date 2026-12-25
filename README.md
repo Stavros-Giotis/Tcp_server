@@ -9,7 +9,7 @@ It listens on port **8080** and serves:
 
 ### Run
 ```bash
-gcc server.c -o server
+make
 ./server
 ```
 
