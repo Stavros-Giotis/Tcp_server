@@ -43,6 +43,10 @@ int setup_server(int port) {
     return server_fd;
 }
 
+// const char* get_content_type(const char *path){
+//     char* extention = 
+// }
+
 
 int main() {
     signal(SIGPIPE,SIG_IGN);
@@ -64,18 +68,50 @@ int main() {
         
         //Read the data from the socket
         char buffer[1024] = {0};
+        char method[16], path[256];
         const int num_bytes_read = read(new_socket, buffer, sizeof(buffer) - 1);
+        if (sscanf(buffer, "%15s %255s", method, path) != 2) {
+            // malformed request: send 400 Bad Request and close
+            char *error = "HTTP/1.1 400 Bad Request\r\n\r\nBad request!";
+            write(new_socket, error, strlen(error));
+            fprintf(stderr, "bad request\n");
+            close(new_socket);
+            continue;
+        }
         if (num_bytes_read == 0 || num_bytes_read == -1)
         {
             fprintf(stderr, "didnt read bytes\n");
             close(new_socket);
             continue;
         }
-        
 
-        if(strncmp(buffer,"GET / ", 6) == 0){
+        char filepath[1024];
+        if(path[0]  != '/'){
+            char *error = "HTTP/1.1 400 Bad Request\r\n\r\nBad request!";
+            write(new_socket, error, strlen(error));
+            close(new_socket);
+            continue;
+        }
+        if(strcmp(path, "/") == 0){
+            strcpy(path,"/index.html");
+        }else if(strcmp(path, "/image.png") == 0 || strcmp(path, "/image") == 0){
+            strcpy(path,"/image.png");
+        } else if(strstr(path,"..")!=0){
+            char *error = "HTTP/1.1 403 Forbidden\r\n\r\nForbidden!";
+            write(new_socket, error, strlen(error));
+            close(new_socket);
+            continue;
+        }
+        
+        snprintf(filepath,sizeof(filepath), "public%s",path);
+
+        //only for debugging
+        printf("path=%s -> file=%s\n", path, filepath);
+
+
+        if(strcmp(path, "/index.html") == 0){
             
-            FILE * index = fopen("index.html","r");
+            FILE * index = fopen(filepath,"r");
             if(index == NULL) {
                 perror("allocation failed");
                 char *error = "HTTP/1.1 500 Internal Server Error\r\nPage not found Internal Server Error!";
@@ -99,8 +135,8 @@ int main() {
                 free(file_data); 
             }
             fclose(index);
-        }else if(strncmp(buffer,"GET /image.png ",15) == 0 || strncmp(buffer,"GET /image ",11) == 0) {
-            FILE * index = fopen("image.png","rb");
+        }else if(strcmp(path, "/image.png") == 0) {
+            FILE * index = fopen(filepath,"rb");
             if(index == NULL) {
                 perror("fetching the image failed");
                 char *error = "HTTP/1.1 500 Internal Server Error\r\nPage not found Internal Server Error!";
